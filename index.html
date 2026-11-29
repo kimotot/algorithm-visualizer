@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ソートアルゴリズム可視化</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <h1>ソートアルゴリズム可視化</h1>
+  </header>
+
+  <main class="layout">
+    <section class="panel" aria-label="操作パネル">
+      <div class="field">
+        <label for="algorithm-select">アルゴリズム</label>
+        <select id="algorithm-select"></select>
+        <p id="algorithm-description" class="hint"></p>
+      </div>
+
+      <div class="field">
+        <label for="size-range">要素数 n</label>
+        <div class="range-with-number">
+          <input type="range" id="size-range" min="5" max="100" step="1" value="30">
+          <input type="number" id="size-number" min="5" max="100" step="1" value="30" aria-label="要素数 n（数値入力）">
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="pattern-select">初期配置</label>
+        <select id="pattern-select">
+          <option value="random">ランダム</option>
+          <option value="ascending">昇順</option>
+          <option value="descending">降順</option>
+          <option value="nearly">ほぼ整列済み</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="speed-range">速度 <span id="speed-label" class="hint-inline"></span></label>
+        <input type="range" id="speed-range" min="1" max="100" step="1" value="60">
+      </div>
+
+      <div class="buttons">
+        <button type="button" id="btn-shuffle">シャッフル</button>
+        <button type="button" id="btn-play" class="primary">開始</button>
+        <button type="button" id="btn-step">ステップ実行</button>
+        <button type="button" id="btn-reset">リセット</button>
+      </div>
+    </section>
+
+    <section class="stage" aria-label="可視化">
+      <div class="stats">
+        <div class="stat"><span class="stat-label">比較回数</span><span id="count-compare" class="stat-value">0</span></div>
+        <div class="stat"><span class="stat-label">交換回数</span><span id="count-swap" class="stat-value">0</span></div>
+        <div class="stat"><span class="stat-label">状態</span><span id="status" class="stat-value small">待機中</span></div>
+      </div>
+
+      <div id="bars" class="bars" role="img" aria-label="配列の棒グラフ"></div>
+
+      <p id="message" class="message" aria-live="polite">「開始」または「ステップ実行」を押してください。</p>
+
+      <ul class="legend">
+        <li><span class="swatch bar-default"></span>未確定</li>
+        <li><span class="swatch is-comparing"></span>比較中</li>
+        <li><span class="swatch is-swapping"></span>交換中</li>
+        <li><span class="swatch is-sorted"></span>確定</li>
+      </ul>
+    </section>
+  </main>
+
+  <!-- 読み込み順: エンジン → アルゴリズム（レジストリ） → UI配線 -->
+  <script src="js/engine.js"></script>
+  <script src="js/algorithms.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
