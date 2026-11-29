@@ -21,7 +21,7 @@
         <p id="algorithm-description" class="hint"></p>
       </div>
 
-      <div class="field">
+      <div class="field" data-category="sort search">
         <label for="size-range">要素数 n</label>
         <div class="range-with-number">
           <input type="range" id="size-range" min="5" max="100" step="1" value="30">
@@ -49,6 +49,23 @@
         <p class="hint">データは昇順に整列済みの正の整数列です（隣り合う値の差は 1〜3）。</p>
       </div>
 
+      <div class="field" data-category="graph" hidden>
+        <label for="graph-select">グラフ</label>
+        <select id="graph-select"></select>
+        <div id="graph-nodes-field" class="sub-field" hidden>
+          <label for="graph-nodes">ノード数</label>
+          <input type="number" id="graph-nodes" class="target-input" min="4" max="15" step="1" value="8">
+        </div>
+      </div>
+
+      <div class="field" data-category="graph" hidden>
+        <label for="source-select">始点</label>
+        <select id="source-select"></select>
+        <label for="target-select" class="label-spaced">終点（任意）</label>
+        <select id="target-select"></select>
+        <p class="hint">ノードをクリックすると始点、Shift+クリックで終点に設定できます。終点を選ぶと、最後に最短経路をハイライトします。</p>
+      </div>
+
       <div class="field">
         <label for="speed-range">速度 <span id="speed-label" class="hint-inline"></span></label>
         <input type="range" id="speed-range" min="1" max="100" step="1" value="60">
@@ -64,17 +81,28 @@
 
     <section class="stage" aria-label="可視化">
       <div class="stats">
-        <div class="stat"><span class="stat-label">比較回数</span><span id="count-compare" class="stat-value">0</span></div>
+        <div class="stat" data-category="sort search"><span class="stat-label">比較回数</span><span id="count-compare" class="stat-value">0</span></div>
         <div class="stat" data-category="sort"><span class="stat-label">交換回数</span><span id="count-swap" class="stat-value">0</span></div>
         <div class="stat" data-category="search" hidden><span class="stat-label">ターゲット</span><span id="stat-target" class="stat-value">—</span></div>
         <div class="stat" data-category="search" hidden><span class="stat-label">low</span><span id="stat-low" class="stat-value small">—</span></div>
         <div class="stat" data-category="search" hidden><span class="stat-label">mid</span><span id="stat-mid" class="stat-value small">—</span></div>
         <div class="stat" data-category="search" hidden><span class="stat-label">high</span><span id="stat-high" class="stat-value small">—</span></div>
         <div class="stat" data-category="search" hidden><span class="stat-label">結果</span><span id="stat-result" class="stat-value small">—</span></div>
+        <div class="stat" data-category="graph" hidden><span class="stat-label">緩和回数</span><span id="stat-relax" class="stat-value">0</span></div>
+        <div class="stat" data-category="graph" hidden><span class="stat-label">更新回数</span><span id="stat-update" class="stat-value">0</span></div>
+        <div class="stat" data-category="graph" hidden><span class="stat-label">確定ノード</span><span id="stat-settled" class="stat-value small">—</span></div>
+        <div class="stat" data-category="graph" hidden><span class="stat-label">結果</span><span id="stat-graph-result" class="stat-value small">—</span></div>
         <div class="stat"><span class="stat-label">状態</span><span id="status" class="stat-value small">待機中</span></div>
       </div>
 
-      <div id="bars" class="bars" role="img" aria-label="配列の棒グラフ"></div>
+      <div id="bars" class="bars" role="img" aria-label="配列の棒グラフ" data-category="sort search"></div>
+      <div class="graph-area" data-category="graph" hidden>
+        <div id="graph-canvas" class="graph-canvas"></div>
+        <div class="dist-panel">
+          <h2 class="dist-title">距離表</h2>
+          <div id="dist-table"></div>
+        </div>
+      </div>
 
       <p id="message" class="message" aria-live="polite">「開始」または「ステップ実行」を押してください。</p>
 
@@ -90,15 +118,28 @@
         <li><span class="swatch is-comparing"></span>mid（ターゲットと比較中）</li>
         <li><span class="swatch is-sorted"></span>見つかった要素</li>
       </ul>
+      <ul class="legend" data-category="graph" hidden>
+        <li><span class="swatch node-unvisited"></span>未到達（∞）</li>
+        <li><span class="swatch node-tentative"></span>暫定距離あり</li>
+        <li><span class="swatch is-comparing"></span>処理中のノード／緩和中の辺</li>
+        <li><span class="swatch is-swapping"></span>距離を更新</li>
+        <li><span class="swatch is-sorted"></span>確定</li>
+        <li><span class="swatch edge-tree"></span>最短経路木の辺</li>
+        <li><span class="swatch edge-path"></span>終点への最短経路</li>
+        <li><span class="swatch node-source"></span>始点（太枠）・終点（破線枠）</li>
+      </ul>
     </section>
   </main>
 
   <!-- 読み込み順: エンジン → レジストリ共通部 → データ生成 → 各カテゴリのアルゴリズム → UI配線 -->
   <script src="js/engine.js"></script>
+  <script src="js/graph-engine.js"></script>
   <script src="js/registry.js"></script>
   <script src="js/data.js"></script>
+  <script src="js/graph-data.js"></script>
   <script src="js/algorithms.js"></script>
   <script src="js/searches.js"></script>
+  <script src="js/graph-algorithms.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>
