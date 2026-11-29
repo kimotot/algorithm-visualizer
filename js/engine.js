@@ -9,10 +9,19 @@
  *     swapping:  number[]            // 交換中のインデックス
  *     sorted:    Set<number>|number[]// 確定済みインデックスの集合
  *     message:   string              // 説明文
+ *     // 以下は主に探索で使う任意フィールド
+ *     range:     [lo, hi]            // 注目範囲。範囲内を強調し、範囲外を薄く表示（lo > hi なら全体が範囲外）
+ *     pointers:  { [name]: index }   // 棒の下に名前を表示するインデックス（例: { low, mid, high }）
+ *     info:      Object              // 表示用の付加情報（エンジンは解釈せず onUpdate へそのまま渡す）
  *   }
  *
  * エンジンは描画・再生・一時停止・ステップ実行・速度制御・カウントを担当する。
  * 比較回数は comparing が空でないステップ数、交換回数は swapping が空でないステップ数として数える。
+ *
+ * load(generatorFn, data, options) の options:
+ *   args:      generatorFn(配列のコピー, ...args) として渡す追加引数（探索ならターゲット）
+ *   finishAll: 終了時に全要素を確定表示にするか（ソート向け。既定 true）
+ *   pointers:  棒の下に pointers の表示領域を確保するか（既定 false）
  *
  * file:// で直接開けるよう ES Modules は使わず、グローバル名前空間 SortViz に公開する。
  */
@@ -30,8 +39,13 @@
       swapping: Array.from(step.swapping || []),
       sorted: new Set(step.sorted || []),
       message: step.message || '',
+      range: step.range ? [step.range[0], step.range[1]] : null,
+      pointers: step.pointers ? { ...step.pointers } : null,
+      info: step.info ? { ...step.info } : {},
     };
   }
+
+  const DEFAULT_OPTIONS = { args: [], finishAll: true, pointers: false };
 
   /** 速度スライダー値 (1〜100) → { delay(ms), stepsPerTick } */
   function speedToTiming(speed) {
@@ -64,24 +78,31 @@
       this.timer = null;
       this.timing = speedToTiming(60);
       this.barEls = [];
+      this.labelEls = [];
+      this.pointerEls = [];
       this.maxValue = 1;
+      this.options = { ...DEFAULT_OPTIONS };
     }
 
     /** アルゴリズム（ジェネレータ関数）とデータを読み込み、初期状態にする */
-    load(generatorFn, data) {
+    load(generatorFn, data, options = {}) {
       this.generatorFn = generatorFn;
       this.initialArray = Array.from(data);
+      this.options = { ...DEFAULT_OPTIONS, ...options };
       this.reset();
     }
 
     /** 同じ初期データでやり直す */
     reset() {
       this._stopTimer();
-      this.iterator = this.generatorFn ? this.generatorFn(Array.from(this.initialArray)) : null;
+      this.iterator = this.generatorFn
+        ? this.generatorFn(Array.from(this.initialArray), ...this.options.args)
+        : null;
       this.stats = { comparisons: 0, swaps: 0, steps: 0 };
       this.currentStep = normalizeStep(null, this.initialArray);
       this.currentStep.message = '「開始」または「ステップ実行」を押してください。';
       this.maxValue = Math.max(1, ...this.initialArray);
+      this.container.classList.toggle('has-pointers', !!this.options.pointers);
       this._buildBars(this.initialArray.length);
       this._setState('idle');
       this._render();
@@ -148,6 +169,12 @@
 
     _finish() {
       this._stopTimer();
+      if (!this.options.finishAll) {
+        // 最後のステップ（例: 発見／未発見）の表示をそのまま残す
+        this.currentStep = { ...this.currentStep, comparing: [], swapping: [] };
+        this._setState('done');
+        return;
+      }
       const arr = this.currentStep.array;
       // 完了時は全要素を確定表示にする
       this.currentStep = {
@@ -156,6 +183,9 @@
         swapping: [],
         sorted: new Set(arr.map((_, i) => i)),
         message: this.currentStep.message || 'ソート完了',
+        range: null,
+        pointers: null,
+        info: this.currentStep.info,
       };
       this._setState('done');
     }
@@ -194,6 +224,8 @@
     _buildBars(n) {
       this.container.innerHTML = '';
       this.barEls = [];
+      this.labelEls = [];
+      this.pointerEls = [];
       const showLabel = n <= this.labelThreshold;
       const frag = document.createDocumentFragment();
       for (let i = 0; i < n; i++) {
@@ -203,6 +235,13 @@
           const label = document.createElement('span');
           label.className = 'bar-label';
           bar.appendChild(label);
+          this.labelEls.push(label);
+        }
+        if (this.options.pointers) {
+          const ptr = document.createElement('span');
+          ptr.className = 'bar-pointer';
+          bar.appendChild(ptr);
+          this.pointerEls.push(ptr);
         }
         frag.appendChild(bar);
         this.barEls.push(bar);
@@ -217,17 +256,36 @@
       if (arr.length !== this.barEls.length) this._buildBars(arr.length);
       const comparing = new Set(step.comparing);
       const swapping = new Set(step.swapping);
+      const range = step.range;
+      // インデックス → そこを指すポインタ名の一覧（例: 3 → ['low', 'mid']）
+      const pointerNames = new Map();
+      if (step.pointers) {
+        for (const [name, idx] of Object.entries(step.pointers)) {
+          if (!Number.isInteger(idx) || idx < 0 || idx >= arr.length) continue;
+          if (!pointerNames.has(idx)) pointerNames.set(idx, []);
+          pointerNames.get(idx).push(name);
+        }
+      }
+      const shortPointer = arr.length > this.labelThreshold; // 棒が細いときは頭文字だけ表示
 
       for (let i = 0; i < arr.length; i++) {
         const bar = this.barEls[i];
         const v = arr[i];
         bar.style.height = (v / this.maxValue) * 100 + '%';
-        bar.title = String(v);
+        bar.title = `[${i}] ${v}`;
         bar.classList.toggle('is-sorted', step.sorted.has(i));
         bar.classList.toggle('is-comparing', comparing.has(i));
         bar.classList.toggle('is-swapping', swapping.has(i));
-        const label = bar.firstChild;
-        if (label) label.textContent = String(v);
+        const inRange = !!range && i >= range[0] && i <= range[1];
+        bar.classList.toggle('is-in-range', inRange);
+        bar.classList.toggle('is-dimmed', !!range && !inRange);
+        if (this.labelEls[i]) this.labelEls[i].textContent = String(v);
+        if (this.pointerEls[i]) {
+          const names = pointerNames.get(i) || [];
+          this.pointerEls[i].textContent = names
+            .map((s) => (shortPointer ? s.charAt(0).toUpperCase() : s))
+            .join('/');
+        }
       }
       this._notify();
     }

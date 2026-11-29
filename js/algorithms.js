@@ -1,36 +1,21 @@
 /**
- * アルゴリズムのレジストリと実装
+ * ソートアルゴリズムのレジストリと実装
  *
- * 新しいアルゴリズムを追加するには:
- *   1. ステップを yield するジェネレータ関数を書く（形式は engine.js の冒頭コメント参照）
+ * 新しいソートアルゴリズムを追加するには:
+ *   1. ステップを yield するジェネレータ関数 (array:number[]) => Generator<Step> を書く
+ *      （形式は engine.js の冒頭コメント参照）
  *   2. ファイル末尾の登録セクションに register(...) を1行追加する
  * UIのドロップダウンはこのレジストリから自動生成される。
+ * （探索アルゴリズムは searches.js の別レジストリに登録する）
  */
 (function (global) {
   'use strict';
 
   const SortViz = global.SortViz || (global.SortViz = {});
 
-  // ---- レジストリ ----
-  const entries = new Map();
-
-  /**
-   * @param {string} id          一意なID（例: 'bubble'）
-   * @param {string} name        表示名（例: 'バブルソート'）
-   * @param {GeneratorFunction} generator  (array:number[]) => Generator<Step>
-   * @param {string} [description] 説明文（UIに表示）
-   */
-  function register(id, name, generator, description = '') {
-    if (entries.has(id)) throw new Error(`アルゴリズムID "${id}" は既に登録されています`);
-    if (typeof generator !== 'function') throw new Error(`"${id}" の generator が関数ではありません`);
-    entries.set(id, { id, name, generator, description });
-  }
-
-  const algorithms = {
-    register,
-    get: (id) => entries.get(id),
-    list: () => Array.from(entries.values()),
-  };
+  // ---- レジストリ（registry.js の共通実装を使う） ----
+  const algorithms = SortViz.createRegistry();
+  const { register } = algorithms;
 
   // ---- 実装 ----
 

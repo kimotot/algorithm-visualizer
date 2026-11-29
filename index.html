@@ -3,12 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ソートアルゴリズム可視化</title>
+  <title>アルゴリズム可視化</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <header class="site-header">
-    <h1>ソートアルゴリズム可視化</h1>
+    <h1>アルゴリズム可視化</h1>
+    <!-- カテゴリ切り替え（タブは main.js がカテゴリ定義から生成する） -->
+    <nav id="category-tabs" class="category-tabs" role="tablist" aria-label="カテゴリ"></nav>
   </header>
 
   <main class="layout">
@@ -27,7 +29,7 @@
         </div>
       </div>
 
-      <div class="field">
+      <div class="field" data-category="sort">
         <label for="pattern-select">初期配置</label>
         <select id="pattern-select">
           <option value="random">ランダム</option>
@@ -35,6 +37,16 @@
           <option value="descending">降順</option>
           <option value="nearly">ほぼ整列済み</option>
         </select>
+      </div>
+
+      <div class="field" data-category="search" hidden>
+        <label for="target-number">探す値（ターゲット）</label>
+        <input type="number" id="target-number" class="target-input" min="1" step="1">
+        <div class="buttons stack">
+          <button type="button" id="btn-target-hit">存在する値をランダムに選ぶ</button>
+          <button type="button" id="btn-target-miss">存在しない値をランダムに選ぶ</button>
+        </div>
+        <p class="hint">データは昇順に整列済みの正の整数列です（隣り合う値の差は 1〜3）。</p>
       </div>
 
       <div class="field">
@@ -53,7 +65,12 @@
     <section class="stage" aria-label="可視化">
       <div class="stats">
         <div class="stat"><span class="stat-label">比較回数</span><span id="count-compare" class="stat-value">0</span></div>
-        <div class="stat"><span class="stat-label">交換回数</span><span id="count-swap" class="stat-value">0</span></div>
+        <div class="stat" data-category="sort"><span class="stat-label">交換回数</span><span id="count-swap" class="stat-value">0</span></div>
+        <div class="stat" data-category="search" hidden><span class="stat-label">ターゲット</span><span id="stat-target" class="stat-value">—</span></div>
+        <div class="stat" data-category="search" hidden><span class="stat-label">low</span><span id="stat-low" class="stat-value small">—</span></div>
+        <div class="stat" data-category="search" hidden><span class="stat-label">mid</span><span id="stat-mid" class="stat-value small">—</span></div>
+        <div class="stat" data-category="search" hidden><span class="stat-label">high</span><span id="stat-high" class="stat-value small">—</span></div>
+        <div class="stat" data-category="search" hidden><span class="stat-label">結果</span><span id="stat-result" class="stat-value small">—</span></div>
         <div class="stat"><span class="stat-label">状態</span><span id="status" class="stat-value small">待機中</span></div>
       </div>
 
@@ -61,18 +78,27 @@
 
       <p id="message" class="message" aria-live="polite">「開始」または「ステップ実行」を押してください。</p>
 
-      <ul class="legend">
+      <ul class="legend" data-category="sort">
         <li><span class="swatch bar-default"></span>未確定</li>
         <li><span class="swatch is-comparing"></span>比較中</li>
         <li><span class="swatch is-swapping"></span>交換中</li>
         <li><span class="swatch is-sorted"></span>確定</li>
       </ul>
+      <ul class="legend" data-category="search" hidden>
+        <li><span class="swatch is-in-range"></span>探索範囲（low〜high）</li>
+        <li><span class="swatch is-dimmed"></span>範囲外</li>
+        <li><span class="swatch is-comparing"></span>mid（ターゲットと比較中）</li>
+        <li><span class="swatch is-sorted"></span>見つかった要素</li>
+      </ul>
     </section>
   </main>
 
-  <!-- 読み込み順: エンジン → アルゴリズム（レジストリ） → UI配線 -->
+  <!-- 読み込み順: エンジン → レジストリ共通部 → データ生成 → 各カテゴリのアルゴリズム → UI配線 -->
   <script src="js/engine.js"></script>
+  <script src="js/registry.js"></script>
+  <script src="js/data.js"></script>
   <script src="js/algorithms.js"></script>
+  <script src="js/searches.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>
